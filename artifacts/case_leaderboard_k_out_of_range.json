@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "query_id": "3557d496217d",
+  "region": "华东",
+  "k": 5,
+  "elapsed_ms": 0.8,
+  "error": "K 必须在 1 到该地区入选门店数之间（当前 K=5，地区 '华东' 入选门店数=4）",
+  "failed_targets": [],
+  "candidate_count": 4,
+  "region_store_ids": [
+    "S001",
+    "S003",
+    "S005",
+    "S008"
+  ],
+  "scans": []
+}

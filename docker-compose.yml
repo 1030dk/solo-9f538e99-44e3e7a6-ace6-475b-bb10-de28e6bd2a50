@@ -41,6 +41,7 @@ services:
         condition: service_healthy
     environment:
       - DRILL_DATA_DIR=/app/data
-    command: ["python", "scripts/drill_matrix.py", "http://drill-api:8000", "--out", "/app/artifacts"]
+    command: ["sh", "-c",
+              "python scripts/drill_matrix.py http://drill-api:8000 --out /app/artifacts && python scripts/leaderboard_drill.py http://drill-api:8000 --out /app/artifacts"]
     volumes:
       - ./artifacts:/app/artifacts

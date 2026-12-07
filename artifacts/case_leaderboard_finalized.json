@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "query_id": "b22dd7e51ab8",
+  "region": "华东",
+  "k": 3,
+  "max_concurrent_scans": 1,
+  "finalized": true,
+  "message": "已定榜：前 3 家门店销售额由原明细汇总。另有 1 家门店按上限也进不了前 K，已跳过其尚未发起的扫描。",
+  "candidate_count": 4,
+  "region_store_ids": [
+    "S001",
+    "S003",
+    "S005",
+    "S008"
+  ],
+  "elapsed_ms": 17.52,
+  "dim_barrier_ms": 0.98,
+  "scans": [
+    {
+      "store_id": "S005",
+      "upper_bound": 198000.0,
+      "started_offset_ms": 1.02,
+      "duration_ms": 3.48,
+      "ok": true,
+      "sales_amount": 197125.14,
+      "order_count": 2000,
+      "error": null
+    },
+    {
+      "store_id": "S001",
+      "upper_bound": 197000.0,
+      "started_offset_ms": 4.58,
+      "duration_ms": 8.28,
+      "ok": true,
+      "sales_amount": 196103.04,
+      "order_count": 2000,
+      "error": null
+    },
+    {
+      "store_id": "S003",
+      "upper_bound": 192000.0,
+      "started_offset_ms": 12.97,
+      "duration_ms": 4.33,
+      "ok": true,
+      "sales_amount": 190792.81,
+      "order_count": 2000,
+      "error": null
+    }
+  ],
+  "skipped_store_ids": [
+    "S008"
+  ],
+  "leaderboard": [
+    {
+      "rank": 1,
+      "store_id": "S005",
+      "store_name": "华东-南京新街口店",
+      "sales_amount": 197125.14,
+      "order_count": 2000
+    },
+    {
+      "rank": 2,
+      "store_id": "S001",
+      "store_name": "华东-上海静安寺店",
+      "sales_amount": 196103.04,
+      "order_count": 2000
+    },
+    {
+      "rank": 3,
+      "store_id": "S003",
+      "store_name": "华东-杭州西湖店",
+      "sales_amount": 190792.81,
+      "order_count": 2000
+    }
+  ],
+  "unresolved_stores": []
+}

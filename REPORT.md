@@ -1,20 +1,27 @@
-# 收尾报告：门店维表迟到时的销售明细预读额度演练
+# 收尾报告：门店维表迟到时的销售明细预读额度演练 + 地区日结 Top-K 查榜
 
-日期：2026-12-06 ｜ 项目目录：`/workspace` ｜ 分支：`main`（改动均在工作区，未自动提交）
+日期：2026-12-06（查榜补充实测 2026-12-07）｜ 项目目录：`/workspace` ｜ 分支：`main`（改动均在工作区，未自动提交）
 
 ## 一、任务与交付
 
-目标：给查询平台工程师一个可本地操作的 FastAPI 演练，回答“**门店维表迟到时，提前扫多少份
+目标一：给查询平台工程师一个可本地操作的 FastAPI 演练，回答“**门店维表迟到时，提前扫多少份
 销售明细合适**”。要求：维表两片且可各自设置延迟/故障；每店一份明细；`/docs` 填地区与
 预读额度；返回入选店销售额、实际读过的明细文件、查询耗时；维表未齐可预读；未确认入选
 的文件每尝试一次扣一额度（失败也扣）；确认不入选后不再读该店；每店只汇总一次；维表分片
 或入选明细失败则整次报错；未入选坏文件不影响结果；Docker Compose 启动；试跑迟到与明细
 失败并写明功能、实测、待补。
 
-已交付一个完整可运行的 FastAPI 服务 + 确定性数据 + 故障控制面 + 自动化演练脚本 + 测试
-+ Compose 编排。核心代码约 1500 行（含测试/脚本），应用代码在 `app/`。
+目标二（本轮新增）：给 `/docs` 加**地区日结 Top-K 查榜**入口。财务填地区、K、最多同时扫
+几份明细、该地区各店销售额上限（上限取自日结清单、调用方保证不低于实额）。两片维表都读
+成功才开扫，只读该地区门店；K 须在 1..入选门店数；销售额按原明细汇总，同额时编号小的在前；
+某店按上限进不了前 K 就跳过尚未发起的扫描；一份明细失败后继续扫其他可能上榜的店；能定榜
+列前 K 家及实额，否则指出读失败且仍可能上榜的店、不出正式榜单；两种回包都列实际发起的扫描。
+用 Docker Compose 启动，并从 `/docs` 自测“跳扫”与“读失败后能否定榜”两种情况。
 
-## 二、实际改动核对（本次新增文件）
+已交付一个完整可运行的 FastAPI 服务 + 确定性数据 + 故障控制面 + 自动化演练脚本 + 测试
++ Compose 编排。核心代码约 1900 行（含测试/脚本），应用代码在 `app/`。
+
+## 二、实际改动核对（本次新增/修改）
 
 | 文件 | 作用 |
 |---|---|
@@ -22,34 +29,38 @@
 | `app/faults.py` | 运行时故障注册表：两片维表、每份明细独立 `delay_ms/fail`，明细默认扫描延迟 |
 | `app/dim.py` | 维表分片 CSV 读取 + 故障延迟/失败注入（线程池读文件） |
 | `app/sales.py` | 每店明细发现、CSV 解析与销售额汇总、明细故障注入 |
-| `app/models.py` | 请求/响应/审计/错误的 Pydantic 模型 |
-| `app/orchestrator.py` | **核心**：并发加载两片维表、额度内串行预读、确认后补读、每店单任务去重、状态机与失败传播、全链路计时与审计 |
-| `app/scenarios.py` | 6 个一键场景预设（含 `dim_late`、`bad_unselected_preload` 等） |
-| `app/main.py` | FastAPI 路由：`GET /docs`（Swagger）、`POST /api/query`、`GET /api/catalog`、`/control/*` |
+| `app/models.py` | 请求/响应/审计/错误模型（本轮新增 `Leaderboard*` 系列模型） |
+| `app/orchestrator.py` | 预读额度演练核心：并发加载两片维表、额度内串行预读、确认后补读、失败传播 |
+| `app/leaderboard.py` | **本轮新增**：地区日结 Top-K 查榜编排——维表齐后开扫、按上限剪枝、并发上限、读失败继续扫、定榜/补读判定 |
+| `app/scenarios.py` | 6 个一键场景预设（查榜演练复用同一故障控制面） |
+| `app/main.py` | FastAPI 路由：`GET /docs`、`POST /api/query`、**`POST /api/leaderboard`**、`GET /api/catalog`、`/control/*` |
 | `scripts/generate_data.py` | 确定性造数：2 片维表 + 8 店 × 2000 行明细 + `catalog.json` + `expected_totals.json` |
-| `scripts/drill_matrix.py` | 纯标准库演练：额度矩阵 + 7 项语义核对，产出 CSV/JSON/Markdown 证据 |
-| `scripts/run_drill.sh` | 一键 `compose`/`local` 模式 |
-| `tests/test_query_flow.py`、`tests/conftest.py` | 10 个端到端 pytest 用例 |
-| `Dockerfile`、`docker-compose.yml`、`.dockerignore`、`requirements.txt` | 容器化交付 |
+| `scripts/drill_matrix.py` | 预读额度矩阵 + 7 项语义核对，产出 CSV/JSON/Markdown 证据 |
+| `scripts/leaderboard_drill.py` | **本轮新增**：查榜 5 项语义核对（定榜/剪枝、读失败仍能定榜、读失败不能定榜、维表失败不开扫、K 越界），产出 JSON/Markdown |
+| `scripts/run_drill.sh` | 一键 compose/local：预读矩阵 + 查榜演练 |
+| `tests/test_query_flow.py`、`tests/test_leaderboard.py` | 10 个预读语义用例 + **10 个查榜语义用例** |
+| `Dockerfile`、`docker-compose.yml`、`.dockerignore`、`requirements.txt` | 容器化交付（drill profile 现在同时跑预读矩阵与查榜演练） |
 | `README.md`、本报告、`artifacts/` | 使用说明与实跑证据 |
 
 核对命令与结果：
 
 - `python3 -m compileall app scripts tests` → OK；`bash -n scripts/run_drill.sh` → OK；
   `docker-compose.yml` 经 YAML 解析，服务 `drill-api`（8000 端口、healthcheck、
-  `./data:/app/data:ro`）与可选 `drill` 演练 profile 结构正确。
-- `python3 -m pytest tests/ -q` → **10 passed**。
+  `./data:/app/data:ro`）与可选 `drill` profile（串联跑两个演练脚本）结构正确。
+- `python3 -m pytest tests/ -q` → **20 passed**（10 预读 + 10 查榜）。
 - 实际启动 `uvicorn app.main:app --host 127.0.0.1 --port 8000`（即 Dockerfile 的 CMD），
-  `GET /docs` → 200，`/openapi.json` 含全部 9 个路径，`QueryRequest` 表单字段为
-  `region`（必填）与 `preload_quota`（整数，默认 0，范围 0..100）。
+  `GET /docs` → 200；`/openapi.json` 共 10 个路径，其中 `POST /api/leaderboard`
+  文档化 `200/422/502`，请求字段为 `region / k / max_concurrent_scans / upper_bounds`。
+- `python3 scripts/drill_matrix.py` → **7/7 PASS**；`python3 scripts/leaderboard_drill.py`
+  → **5/5 PASS**；两者均以最终代码实跑，服务日志无 Traceback。
 
 > **环境限制（如实说明）**：本沙箱没有 `docker`/`docker compose` 二进制、没有
 > `/var/run/docker.sock`、当前用户无 sudo，且 `unshare -U` 被禁止（无法做 rootless
 > Docker）。因此 **Compose 未能在本机实际构建/启动**；作为等价验证，我用与
 > `requirements.txt` 完全相同的锁定版本（fastapi 0.115.6 / uvicorn 0.34.0 /
-> httpx 0.28.1，均已从 PyPI 安装成功）以同一 uvicorn 入口实跑了服务和全部演练。
+> httpx 0.28.1 / pydantic 2.10.4）以同一 uvicorn 入口实跑了服务和全部演练。
 > 在任意装有 Docker 的机器上执行 `python3 scripts/generate_data.py && docker compose up --build`
-> 即可复现；`scripts/run_drill.sh compose` 会自动完成启动+演练。
+> 即可复现；`scripts/run_drill.sh compose` 会自动完成启动+两套演练。
 
 ## 三、已实现功能（需求映射）
 
@@ -81,6 +92,20 @@
    `scripts/run_drill.sh`、`scripts/drill_matrix.py`。
 10. **测试与证据**：10 个 pytest 用例覆盖真值核对、额度扣减（含失败）、三类 502、
     未入选坏文件无害、参数 422、无匹配地区空结果等；`artifacts/` 保存本轮全部原始响应。
+11. **地区日结 Top-K 查榜**（`POST /api/leaderboard`）：字段 `region / k /
+    max_concurrent_scans / upper_bounds`。实现语义：
+    - 先并发读两片维表，**两片都成功才开扫**；任一片失败 → 502，`scans=[]`，不发起任何明细扫描；
+    - 候选只取维表中该地区的门店，其他地区明细不读；
+    - `K` 在 1..候选门店数之外 → 422（在任何扫描之前校验）；该地区门店缺上限或上限为负 → 422；
+    - 候选按上限从高到低发起，在途扫描数 ≤ `max_concurrent_scans`；
+    - 某店按上限也进不了前 K（已有 K 家成功实额确定排在它前面）→ 跳过其尚未发起的扫描，
+      记入 `skipped_store_ids`；
+    - 单店实额按原明细逐行 `amount` 求并 `round(2)`，金额按“分”比较；降序排序，同额按门店编号升序；
+    - 明细读失败不中止：继续扫描其他可能上榜的店，失败记录保留在 `scans`；
+    - **能定榜**（所有读失败门店按上限也进不了前 K）→ `finalized=true` 返回前 K 家实额；
+      **不能定榜**（存在读失败且仍可能上榜的店）→ `finalized=false`，`leaderboard=[]`，
+      `unresolved_stores` 列出需补读门店，`message` 明示补读；
+    - 两种回包都返回 `scans`（实际发起过的全部扫描，含发起时刻/耗时/实额/错误）。
 
 ## 四、实测结果（2026-12-06，本机 uvicorn 实跑，证据在 `artifacts/`）
 
@@ -88,9 +113,11 @@
 
 ```
 python3 -m pytest tests/ -q
-..........                                                         [100%]
-10 passed
+...................                                                [100%]
+20 passed
 ```
+（10 个预读额度/故障语义用例 + 10 个查榜语义用例；本报告 4.2–4.6 的预读数字为
+2026-12-06 首轮实跑，4.8 的查榜数字为 2026-12-07 最终代码实跑。）
 
 ### 4.2 场景 A：维表迟到 + 额度矩阵（地区=华东）
 
@@ -185,12 +212,37 @@ S007，拐点后移到 **q=4**。这说明**不存在脱离数据分布的全局
 - `scripts/drill_matrix.py` 最新一轮内置 7 项核对 **7/7 PASS**
   （矩阵全 200、两类入选失败 502、未入选坏文件无害、真值一致、分片失败 502、基线成功）；
   自动报告见 `artifacts/drill_results.md`，结构化结果见 `artifacts/summary.json`。
-- **最终代码复核**：在为 `/api/query` 补登 OpenAPI 502 响应模型后重跑 `pytest` 仍
-  **10 passed**；以最终代码重启 uvicorn，`/openapi.json` 的 `/api/query` 已文档化
-  `200/422/502`（502 引用 `QueryErrorResponse`）；复跑演练脚本进程**退出码 0、7/7 PASS**
-  （输出到临时目录，未覆盖上方引用的 `artifacts/` 证据）；另补测
+- **最终代码复核**：预读部分在为 `/api/query` 补登 OpenAPI 502 响应模型后重跑
+  `pytest`（当时为 **10 passed**）；以最终代码重启 uvicorn，`/openapi.json` 的
+  `/api/query` 已文档化 `200/422/502`（502 引用 `QueryErrorResponse`）；复跑演练脚本
+  进程**退出码 0、7/7 PASS**（输出到临时目录，未覆盖上方引用的 `artifacts/` 证据）；另补测
   `PUT /control/shards/0 {"fail": true}` → 查询 **502 `failed_targets=['0']`**，
   至此**两片维表的独立故障路径均已实测**；服务日志无 Traceback。
+
+### 4.8 查榜实测（2026-12-07，最终代码实跑，证据 `artifacts/case_leaderboard_*.json`）
+
+`scripts/leaderboard_drill.py` → **5/5 PASS**，服务日志无 Traceback。各案例实跑数据：
+
+1. **能定榜 + 跳扫**（`k=3`、`max_concurrent_scans=1`，上限 S001 197000 / S003 192000 /
+   S005 198000 / S008 187500）：HTTP 200，`finalized=true`，约 22ms。
+   实扫 S005→S001→S003（实额 197125.14 / 196103.04 / 190792.81，与
+   `data/expected_totals.json` 一致）；S008 上限 187500 低于前三家实额，按上限进不了
+   前 3，**尚未发起扫描即被跳过**（`skipped_store_ids=["S008"]`）。
+2. **读失败但仍能定榜**（S008 明细 `fail=true`、其余明细注入 60ms 扫描；
+   `k=3`、并发 4、S008 上限 187500）：HTTP 200，`finalized=true`，前 3 仍为
+   S005/S001/S003；S008 读取失败但按上限确定进不了前 3，故不影响定榜
+   （失败仅留在 `scans`，`unresolved_stores=[]`）。
+3. **读失败不能定榜**（S008 `fail=true`、`k=2`、并发 1、S008 上限 199000 仍可能上榜）：
+   HTTP 200，`finalized=false`，`leaderboard=[]`，`unresolved_stores=[S008]`，
+   `message` 提示“需要补读这些明细后再定榜”；失败后**继续扫描** S005、S001，
+   `scans` 依次列出 S008（失败）/S005/S001（成功）。
+4. **维表分片失败不开扫**：HTTP 502，`failed_targets=["1"]`，`scans=[]`。
+5. **K 越界**（华东 4 家、k=5）：HTTP 422，`scans=[]`，错误信息给出 K 与候选数。
+
+同步核对：`pytest` → **20 passed**；查榜演练产物为
+`artifacts/case_leaderboard_finalized.json`、`case_leaderboard_failed_but_finalized.json`、
+`case_leaderboard_unresolved.json`、`case_leaderboard_shard_fail.json`、
+`case_leaderboard_k_out_of_range.json`、`leaderboard_summary.json`、`leaderboard_results.md`。
 
 ## 五、给工程师的操作建议（基于本次演练）
 
@@ -223,6 +275,15 @@ S007，拐点后移到 **q=4**。这说明**不存在脱离数据分布的全局
    重复多次的稳定性测试与故障注入参数化测试。
 8. **数据为合成数据**：接真实平台时需适配维表/明细列名、分片键与文件发现方式
    （当前以文件名 `store_id.csv` 约定），故障延迟参数也应换成真实 IO 埋点。
+9. **查榜上限由调用方提供且未二次校验**：按需求由调用方保证“上限不低于实额”；服务不
+   校验已扫描出实额的店是否违反该保证（若违反，剪枝与定榜结论会失真）。建议上游在日结
+   清单生成时保证，或在扫描成功后加 `实额 ≤ 上限` 断言并报警。
+10. **查榜未做“上限未知/缺失门店”的降级策略**：当前该地区任一门店缺上限即 422；
+    若真实清单存在迟到/缺失上限，需定义补扫或阻塞定榜的策略。
+11. **查榜并发为单一查询内上限**：`max_concurrent_scans` 只限制单次查榜的在途明细读取，
+    未做全局（跨查询）读取并发/线程池隔离；多查榜并发时总并发会叠加，待补。
+12. **金额仍用 float**：查榜比较按“分”整数化（`round(amount*100)`）以提高同额判定稳定性，
+    但底层汇总仍 float；生产建议 `Decimal` / 整数分。
 
 ## 七、复现实验的命令
 
@@ -230,7 +291,8 @@ S007，拐点后移到 **q=4**。这说明**不存在脱离数据分布的全局
 # 方式一：Docker Compose（在有 Docker 的环境）
 python3 scripts/generate_data.py
 docker compose up --build -d drill-api
-python3 scripts/drill_matrix.py http://localhost:8000          # 宿主机跑矩阵
+python3 scripts/drill_matrix.py http://localhost:8000          # 宿主机跑预读矩阵
+python3 scripts/leaderboard_drill.py http://localhost:8000     # 宿主机跑查榜演练
 # 或：docker compose --profile drill run --rm drill
 
 # 方式二：本机（本次报告即由此方式实测）
@@ -239,5 +301,7 @@ python3 scripts/generate_data.py
 python3 -m pytest tests/ -q
 python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
 python3 scripts/drill_matrix.py http://127.0.0.1:8000
+python3 scripts/leaderboard_drill.py http://127.0.0.1:8000
 # 浏览器打开 http://localhost:8000/docs ，POST /api/query 填 华东 / 3
+# 或 POST /api/leaderboard 填 region/k/max_concurrent_scans/upper_bounds 自测查榜
 ```

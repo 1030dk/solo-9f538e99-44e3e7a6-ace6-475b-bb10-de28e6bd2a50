@@ -20,6 +20,96 @@ class QueryRequest(BaseModel):
     )
 
 
+# ---------------------------------------------------------------- 地区日结 Top-K 定榜
+class LeaderboardRequest(BaseModel):
+    region: str = Field(
+        ..., min_length=1, max_length=32,
+        description="要查榜的地区，与维表 region 列精确匹配，例如 华东 / 华北 / 华南",
+        examples=["华东"],
+    )
+    k: int = Field(
+        ..., ge=1,
+        description="要定的前 K 家门店。运行时会再校验 K 必须在 1 到该地区入选门店数之间。",
+        examples=[3],
+    )
+    max_concurrent_scans: int = Field(
+        default=1, ge=1,
+        description="最多同时扫描几份销售明细（在途读取数上限）",
+        examples=[2],
+    )
+    upper_bounds: dict[str, float] = Field(
+        ...,
+        description="该地区各店的销售额上限（键为门店编号）。上限取自日结清单，"
+                    "调用方保证每个上限都不低于该店实额；未发起扫描的店可据此提前排除。",
+        examples=[{"S001": 200000.0, "S003": 195000.0, "S005": 200000.0, "S008": 190000.0}],
+    )
+
+
+class LeaderboardScanInfo(BaseModel):
+    """一次实际发起过的明细扫描（每店最多一次；失败也会出现在这里）。"""
+    store_id: str
+    upper_bound: float = Field(description="该店销售额上限（调用方提供）")
+    started_offset_ms: float = Field(description="相对查榜开始的扫描发起时刻")
+    duration_ms: float
+    ok: bool
+    sales_amount: float | None = Field(default=None, description="成功时为原明细实额汇总")
+    order_count: int | None = None
+    error: str | None = None
+
+
+class LeaderboardEntry(BaseModel):
+    rank: int
+    store_id: str
+    store_name: str
+    sales_amount: float = Field(description="按原明细逐行汇总得到的实额")
+    order_count: int
+
+
+class UnresolvedStore(BaseModel):
+    """读取失败、且按上限仍可能进入前 K 的门店（需要补读明细）。"""
+    store_id: str
+    store_name: str
+    upper_bound: float
+    error: str
+
+
+class LeaderboardResponse(BaseModel):
+    ok: bool = True
+    query_id: str
+    region: str
+    k: int
+    max_concurrent_scans: int
+    finalized: bool = Field(description="是否能定榜：true 时 leaderboard 为正式前 K；"
+                                        "false 时不出正式榜单，只看 unresolved_stores")
+    message: str
+    candidate_count: int = Field(description="该地区入选门店数")
+    region_store_ids: list[str] = Field(description="该地区全部入选门店（扫描候选全集）")
+    elapsed_ms: float
+    dim_barrier_ms: float = Field(description="两片维表都读取成功的时刻；此前不会发起任何明细扫描")
+    scans: list[LeaderboardScanInfo] = Field(description="本次实际发起过的全部明细扫描（含失败）")
+    skipped_store_ids: list[str] = Field(description="尚未发起扫描、但按上限已确定进不了前 K 而跳过的门店")
+    leaderboard: list[LeaderboardEntry] = Field(default_factory=list,
+                                                description="能定榜时的前 K 家及实额；否则为空")
+    unresolved_stores: list[UnresolvedStore] = Field(
+        default_factory=list,
+        description="不能定榜时，读取失败且仍可能上榜的门店；这些明细需要补读",
+    )
+
+
+class LeaderboardErrorResponse(BaseModel):
+    """查榜前置条件失败（维表分片失败 502 / K 或上限校验失败 422），此时未发起任何扫描。"""
+    ok: bool = False
+    query_id: str
+    region: str
+    k: int
+    elapsed_ms: float
+    error: str
+    failed_targets: list[str] = Field(default_factory=list)
+    candidate_count: int = 0
+    region_store_ids: list[str] = Field(default_factory=list)
+    scans: list[LeaderboardScanInfo] = Field(default_factory=list)
+
+
 class ShardFaultUpdate(BaseModel):
     delay_ms: float | None = Field(default=None, ge=0, le=120_000,
                                    description="该维表分片每次读取额外注入的延迟毫秒数")

@@ -1,10 +1,10 @@
 {
   "ok": true,
-  "query_id": "66f5de17d577",
+  "query_id": "dfbf87fd72e2",
   "region": "华东",
   "preload_quota": 0,
-  "elapsed_ms": 1774.77,
-  "dim_barrier_ms": 1501.31,
+  "elapsed_ms": 1764.09,
+  "dim_barrier_ms": 1501.02,
   "preload_wall_ms": 0.01,
   "selected_count": 4,
   "total_sales_amount": 770936.28,
@@ -19,7 +19,7 @@
       "file_name": "S001.csv",
       "read_phase": "confirmed",
       "quota_charged": false,
-      "read_duration_ms": 268.99,
+      "read_duration_ms": 257.38,
       "cache_hit": false
     },
     {
@@ -32,7 +32,7 @@
       "file_name": "S003.csv",
       "read_phase": "confirmed",
       "quota_charged": false,
-      "read_duration_ms": 269.01,
+      "read_duration_ms": 257.45,
       "cache_hit": false
     },
     {
@@ -45,7 +45,7 @@
       "file_name": "S005.csv",
       "read_phase": "confirmed",
       "quota_charged": false,
-      "read_duration_ms": 273.26,
+      "read_duration_ms": 262.83,
       "cache_hit": false
     },
     {
@@ -58,7 +58,7 @@
       "file_name": "S008.csv",
       "read_phase": "confirmed",
       "quota_charged": false,
-      "read_duration_ms": 257.6,
+      "read_duration_ms": 258.14,
       "cache_hit": false
     }
   ],
@@ -77,7 +77,7 @@
       "quota_charged": false,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 268.99,
+      "duration_ms": 257.38,
       "error": null
     },
     {
@@ -88,7 +88,7 @@
       "quota_charged": false,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 269.01,
+      "duration_ms": 257.45,
       "error": null
     },
     {
@@ -99,7 +99,7 @@
       "quota_charged": false,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 273.26,
+      "duration_ms": 262.83,
       "error": null
     },
     {
@@ -110,7 +110,7 @@
       "quota_charged": false,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 257.6,
+      "duration_ms": 258.14,
       "error": null
     }
   ],
@@ -122,8 +122,8 @@
       "phase": "dim",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 0.36,
-      "duration_ms": 201.17,
+      "start_offset_ms": 0.46,
+      "duration_ms": 201.05,
       "error": null
     },
     {
@@ -133,8 +133,8 @@
       "phase": "confirmed",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 201.57,
-      "duration_ms": 257.6,
+      "start_offset_ms": 201.58,
+      "duration_ms": 258.14,
       "error": null
     },
     {
@@ -144,8 +144,8 @@
       "phase": "dim",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 0.34,
-      "duration_ms": 1500.75,
+      "start_offset_ms": 0.44,
+      "duration_ms": 1500.45,
       "error": null
     },
     {
@@ -155,8 +155,8 @@
       "phase": "confirmed",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 1501.17,
-      "duration_ms": 268.99,
+      "start_offset_ms": 1500.94,
+      "duration_ms": 257.38,
       "error": null
     },
     {
@@ -166,8 +166,8 @@
       "phase": "confirmed",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 1501.21,
-      "duration_ms": 269.01,
+      "start_offset_ms": 1500.96,
+      "duration_ms": 257.45,
       "error": null
     },
     {
@@ -177,8 +177,8 @@
       "phase": "confirmed",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 1501.23,
-      "duration_ms": 273.26,
+      "start_offset_ms": 1500.97,
+      "duration_ms": 262.83,
       "error": null
     }
   ],

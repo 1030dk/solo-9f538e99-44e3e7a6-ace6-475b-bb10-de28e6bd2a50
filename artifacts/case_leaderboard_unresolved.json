@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "query_id": "84ead49cd797",
+  "region": "华东",
+  "k": 2,
+  "max_concurrent_scans": 1,
+  "finalized": false,
+  "message": "无法定榜：以下门店明细读取失败，且按上限仍可能进入前 K，需要补读这些明细后再定榜：S008；本次不输出正式榜单。",
+  "candidate_count": 4,
+  "region_store_ids": [
+    "S001",
+    "S003",
+    "S005",
+    "S008"
+  ],
+  "elapsed_ms": 134.16,
+  "dim_barrier_ms": 0.58,
+  "scans": [
+    {
+      "store_id": "S008",
+      "upper_bound": 199000.0,
+      "started_offset_ms": 0.61,
+      "duration_ms": 0.01,
+      "ok": false,
+      "sales_amount": null,
+      "order_count": null,
+      "error": "DetailReadError: 明细文件 S008.csv 读取失败（故障注入 fail=true）"
+    },
+    {
+      "store_id": "S005",
+      "upper_bound": 198000.0,
+      "started_offset_ms": 0.67,
+      "duration_ms": 64.31,
+      "ok": true,
+      "sales_amount": 197125.14,
+      "order_count": 2000,
+      "error": null
+    },
+    {
+      "store_id": "S001",
+      "upper_bound": 197000.0,
+      "started_offset_ms": 65.04,
+      "duration_ms": 68.99,
+      "ok": true,
+      "sales_amount": 196103.04,
+      "order_count": 2000,
+      "error": null
+    }
+  ],
+  "skipped_store_ids": [
+    "S003"
+  ],
+  "leaderboard": [],
+  "unresolved_stores": [
+    {
+      "store_id": "S008",
+      "store_name": "华东-苏州工业园店",
+      "upper_bound": 199000.0,
+      "error": "DetailReadError: 明细文件 S008.csv 读取失败（故障注入 fail=true）"
+    }
+  ]
+}

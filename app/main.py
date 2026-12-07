@@ -19,9 +19,13 @@ from . import dim as dim_mod
 from . import sales as sales_mod
 from .config import API_HOST, API_PORT, DATA_DIR, DIM_SHARDS
 from .faults import fault_registry
+from .leaderboard import LeaderboardFailed, LeaderboardOrchestrator
 from .models import (
     DefaultDetailDelayUpdate,
     DetailFaultUpdate,
+    LeaderboardErrorResponse,
+    LeaderboardRequest,
+    LeaderboardResponse,
     QueryErrorResponse,
     QueryRequest,
     QueryResponse,
@@ -32,12 +36,15 @@ from .scenarios import SCENARIO_DESCRIPTIONS, apply_scenario
 
 app = FastAPI(
     title="门店维表迟到 · 销售明细预读额度演练",
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "门店维表拆成两片、每店一份销售明细。在 **POST /api/query** 填写地区与预读额度：\n\n"
         "- 维表未齐时，预读循环按额度尝试打开尚未确认入选的明细，发起一次扣 1 额度，失败也扣；\n"
         "- 维表确认不入选的门店不再发起读取；每店只读取/汇总一次；\n"
         "- 任一分片或入选明细失败 -> 整次查询 502；未入选坏文件不影响结果。\n\n"
+        "另提供 **POST /api/leaderboard** 做地区日结 Top-K 查榜：两片维表都成功后才开扫，"
+        "只读该地区门店，按调用方给的销售额上限剪枝；读取失败后继续扫其他可能上榜的门店，"
+        "能定榜返回前 K 家实额，否则指出需补读的失败门店。\n\n"
         "可用 `/control/*` 独立设置两片维表或任一明细的延迟/故障，或直接套用场景预设。"
     ),
 )
@@ -104,6 +111,29 @@ async def run_query(req: QueryRequest) -> JSONResponse:
         result = await orchestrator.run()
     except QueryFailed as failed:
         return JSONResponse(status_code=502, content=failed.body.model_dump())
+    return JSONResponse(status_code=200, content=result.model_dump())
+
+
+@app.post(
+    "/api/leaderboard",
+    tags=["查询演练"],
+    summary="按地区查销售额 Top-K 榜单（两片维表齐后按上限剪枝扫描明细）",
+    response_model=LeaderboardResponse,
+    responses={
+        502: {"model": LeaderboardErrorResponse,
+              "description": "任一片维表读取失败：两片都成功才开扫，本次未发起任何明细扫描"},
+        422: {"model": LeaderboardErrorResponse,
+              "description": "K 不在 1..该地区门店数，或该地区门店缺少销售额上限/上限非法"},
+    },
+    response_description="能定榜时给出前 K 家及实额；不能定榜时指出读失败且仍可能上榜的门店；"
+                         "两种结果都列出实际发起过的扫描",
+)
+async def run_leaderboard(req: LeaderboardRequest) -> JSONResponse:
+    try:
+        orchestrator = LeaderboardOrchestrator(req, fault_registry)
+        result = await orchestrator.run()
+    except LeaderboardFailed as failed:
+        return JSONResponse(status_code=failed.status_code, content=failed.body.model_dump())
     return JSONResponse(status_code=200, content=result.model_dump())
 
 

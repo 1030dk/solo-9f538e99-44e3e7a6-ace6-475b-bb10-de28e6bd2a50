@@ -6,6 +6,11 @@
 销售额、实际发起过读取的明细文件清单和全链路耗时；并支持对两片维表、任一份明细单独
 注入延迟或故障，验证额度扣费与失败传播语义。
 
+另外提供 **地区日结 Top-K 查榜**入口 `POST /api/leaderboard`：先读两片维表（都成功才
+开扫），只扫该地区门店，按调用方给的销售额上限剪掉进不了前 K 的店，明细读失败后仍
+继续扫其他可能上榜的店；能定榜返回前 K 家实额，不能定榜则指出需补读的失败门店。
+详见 [第 2.1 节](#21-地区日结-top-k-查榜api-leaderboard)。
+
 ## 1. 数据布局（固定 8 店，确定性生成）
 
 ```
@@ -56,6 +61,38 @@ python3 scripts/generate_data.py [--rows 2000] [--seed 20261206]
 claim 下一份），额度 = 最多主动扫描的文件数。这是一个可解释的预算模型；并发预读池、
 按热度/分片排序等列为待补项。
 
+### 2.1 地区日结 Top-K 查榜（`/api/leaderboard`）
+
+财务做地区日结时用：想知道销售额最高的 K 家门店能否**定榜**，哪些明细还得补。
+请求字段：
+
+| 字段 | 含义 |
+|---|---|
+| `region` | 地区，与维表 `region` 精确匹配 |
+| `k` | 要定的前 K 家；运行时会再校验 `1 ≤ K ≤ 该地区入选门店数`（越界 422） |
+| `max_concurrent_scans` | 最多同时扫描几份明细（在途读取数上限，≥1） |
+| `upper_bounds` | 该地区各店销售额上限（键为门店编号）；取自日结清单，**调用方保证不低于实额**，该地区门店缺上限或为负 → 422 |
+
+语义：
+
+- **两片维表都读成功才开扫**；任一片失败 → 502，本次不发起任何明细扫描。
+- **只读该地区的门店**，其他地区明细一律不读。
+- 销售额按**原明细逐行 `amount` 求和**（2 位小数）；降序排列，**同额时门店编号小的在前**。
+- **剪枝**：候选按上限从高到低发起；已成功扫描的实额若已有 K 家确定排在某店（即使它
+  达到上限）之前，则该店尚未发起的扫描被跳过（响应里 `skipped_store_ids`）。
+- **读失败不中止**：继续扫描其他仍可能上榜的门店；失败记录保留在 `scans`。
+- **定榜判定**：
+  - 所有读取失败的门店，按上限也确定进不了前 K → `finalized=true`，返回前 K 家实额；
+  - 否则 `finalized=false`，`leaderboard` 为空、不出正式榜单，`unresolved_stores`
+    列出「读取失败且按上限仍可能上榜」的门店，即需要补读的明细。
+- **两种回包都列 `scans`**：本次实际发起过的全部明细扫描（含失败、发起时刻、耗时、实额）。
+
+`/docs` 里 `POST /api/leaderboard` 可直接填表自测；也可用脚本一键核对三种情况：
+
+```bash
+python3 scripts/leaderboard_drill.py http://127.0.0.1:8000   # 或 http://localhost:8000
+```
+
 ## 3. 用 Docker Compose 启动（推荐）
 
 ```bash
@@ -72,6 +109,17 @@ docker compose up --build -d drill-api
 3. 填 `region = "华东"`、`preload_quota = 3` → **Execute**；
 4. 查看 200 响应中的 `stores`（4 家入选店销售额）、`detail_reads`（实际发起过读取的
    明细文件及阶段/扣费/成败）、`elapsed_ms` 与 `attempts` 时间线、`preload_summary`。
+
+查榜自测（`POST /api/leaderboard`）：
+
+1. 打开 `POST /api/leaderboard` → **Try it out**；
+2. 能定榜的例子：`region="华东"`、`k=3`、`max_concurrent_scans=1`，
+   `upper_bounds={"S001":197000,"S003":192000,"S005":198000,"S008":187500}`
+   → `finalized=true`，前 3 为 S005/S001/S003，S008 按上限进不了前 3 被跳过；
+3. 读失败后能否定榜：先 `PUT /control/details/S008 {"fail": true}`，再查榜
+   - `k=3` 且 S008 上限 187500（低于前三实额）→ 仍 `finalized=true`，S008 的失败只留在 `scans`；
+   - `k=2` 且 S008 上限 199000（仍可能上榜）→ `finalized=false`，`unresolved_stores=[S008]`，
+     提示补读 S008 明细，且响应仍列出已发起的 S008/S005/S001 三次扫描。
 
 其他场景预设：`clear`、`dim_late`、`shard_fail`、`detail_selected_fail`、
 `selected_fail_during_preload`、`bad_unselected_preload`（说明见
@@ -100,7 +148,7 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 # 服务启动后，跑额度矩阵 + 4 类故障核对，产物在 artifacts/
 python3 scripts/drill_matrix.py http://127.0.0.1:8000
 
-# 测试（10 个端到端用例，含额度扣费、失败语义、参数校验）
+# 测试（20 个端到端用例：10 个预读/故障语义 + 10 个查榜语义）
 python3 -m pytest tests/ -q
 ```
 
@@ -110,6 +158,15 @@ python3 -m pytest tests/ -q
 - `artifacts/drill_results.md`：自动生成的矩阵表与 7 项语义核对；
 - `artifacts/case_*.json`：入选明细失败、预读中失败、未入选坏文件、分片故障、基线的完整响应；
 - `artifacts/summary.json`：全部结构化结果。
+
+查榜演练（同样仅用标准库，5 项语义核对）：
+
+```bash
+python3 scripts/leaderboard_drill.py http://127.0.0.1:8000
+```
+
+产出 `artifacts/case_leaderboard_*.json`、`leaderboard_summary.json`、`leaderboard_results.md`，
+覆盖：能定榜/跳扫、读失败仍能定榜、读失败不能定榜、维表失败不开扫、K 越界 422。
 
 在 Compose 网络内跑演练容器：
 
@@ -142,9 +199,9 @@ q≥4 不再降耗时，只会多扫最终不入选的 S007（或因候选耗尽
 ## 7. 目录结构
 
 ```
-app/            FastAPI 应用：main 路由 / models / config / faults / dim / sales / orchestrator / scenarios
-scripts/        generate_data.py（造数）、drill_matrix.py（演练矩阵）、run_drill.sh（一键）
-tests/          pytest 端到端语义测试（10 个）
+app/            FastAPI 应用：main 路由 / models / config / faults / dim / sales / orchestrator / leaderboard / scenarios
+scripts/        generate_data.py（造数）、drill_matrix.py（预读矩阵）、leaderboard_drill.py（查榜演练）、run_drill.sh（一键）
+tests/          pytest 端到端语义测试（预读 10 个 + 查榜 10 个）
 data/           确定性演练数据（生成产物，已随仓库提供）
 artifacts/      最近一次实跑的矩阵、用例响应与报告
 Dockerfile      python:3.12-slim + 依赖 + 构建期造数

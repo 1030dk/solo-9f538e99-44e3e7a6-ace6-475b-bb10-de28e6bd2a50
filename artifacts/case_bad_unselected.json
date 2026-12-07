@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "query_id": "545bcefcc4a0",
+  "query_id": "dade2ca3c6e2",
   "region": "华东",
   "preload_quota": 4,
-  "elapsed_ms": 1401.41,
-  "dim_barrier_ms": 1401.25,
-  "preload_wall_ms": 765.93,
+  "elapsed_ms": 1401.46,
+  "dim_barrier_ms": 1401.1,
+  "preload_wall_ms": 778.41,
   "selected_count": 4,
   "total_sales_amount": 770936.28,
   "stores": [
@@ -19,7 +19,7 @@
       "file_name": "S001.csv",
       "read_phase": "preload",
       "quota_charged": true,
-      "read_duration_ms": 255.66,
+      "read_duration_ms": 258.46,
       "cache_hit": true
     },
     {
@@ -32,7 +32,7 @@
       "file_name": "S003.csv",
       "read_phase": "preload",
       "quota_charged": true,
-      "read_duration_ms": 255.87,
+      "read_duration_ms": 258.52,
       "cache_hit": true
     },
     {
@@ -45,7 +45,7 @@
       "file_name": "S005.csv",
       "read_phase": "preload",
       "quota_charged": true,
-      "read_duration_ms": 254.11,
+      "read_duration_ms": 261.0,
       "cache_hit": true
     },
     {
@@ -58,7 +58,7 @@
       "file_name": "S008.csv",
       "read_phase": "confirmed",
       "quota_charged": false,
-      "read_duration_ms": 258.84,
+      "read_duration_ms": 264.0,
       "cache_hit": false
     }
   ],
@@ -78,7 +78,7 @@
       "quota_charged": true,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 255.66,
+      "duration_ms": 258.46,
       "error": null
     },
     {
@@ -89,7 +89,7 @@
       "quota_charged": true,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 255.87,
+      "duration_ms": 258.52,
       "error": null
     },
     {
@@ -100,7 +100,7 @@
       "quota_charged": true,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 254.11,
+      "duration_ms": 261.0,
       "error": null
     },
     {
@@ -122,7 +122,7 @@
       "quota_charged": false,
       "ok": true,
       "selected_after_dim": true,
-      "duration_ms": 258.84,
+      "duration_ms": 264.0,
       "error": null
     }
   ],
@@ -134,8 +134,8 @@
       "phase": "dim",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 0.3,
-      "duration_ms": 100.75,
+      "start_offset_ms": 0.52,
+      "duration_ms": 100.87,
       "error": null
     },
     {
@@ -145,8 +145,8 @@
       "phase": "preload",
       "quota_charged": true,
       "ok": true,
-      "start_offset_ms": 0.31,
-      "duration_ms": 255.66,
+      "start_offset_ms": 0.54,
+      "duration_ms": 258.46,
       "error": null
     },
     {
@@ -156,8 +156,8 @@
       "phase": "confirmed",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 101.1,
-      "duration_ms": 258.84,
+      "start_offset_ms": 101.45,
+      "duration_ms": 264.0,
       "error": null
     },
     {
@@ -167,8 +167,8 @@
       "phase": "preload",
       "quota_charged": true,
       "ok": true,
-      "start_offset_ms": 256.04,
-      "duration_ms": 255.87,
+      "start_offset_ms": 259.09,
+      "duration_ms": 258.52,
       "error": null
     },
     {
@@ -178,8 +178,8 @@
       "phase": "preload",
       "quota_charged": true,
       "ok": true,
-      "start_offset_ms": 511.98,
-      "duration_ms": 254.11,
+      "start_offset_ms": 517.73,
+      "duration_ms": 261.0,
       "error": null
     },
     {
@@ -189,7 +189,7 @@
       "phase": "preload",
       "quota_charged": true,
       "ok": false,
-      "start_offset_ms": 766.17,
+      "start_offset_ms": 778.86,
       "duration_ms": 0.02,
       "error": "DetailReadError: 明细文件 S007.csv 读取失败（故障注入 fail=true）"
     },
@@ -200,8 +200,8 @@
       "phase": "dim",
       "quota_charged": false,
       "ok": true,
-      "start_offset_ms": 0.28,
-      "duration_ms": 1400.88,
+      "start_offset_ms": 0.5,
+      "duration_ms": 1400.5,
       "error": null
     }
   ],

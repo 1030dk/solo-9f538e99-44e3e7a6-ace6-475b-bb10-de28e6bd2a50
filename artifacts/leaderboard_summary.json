@@ -1,0 +1,305 @@
+{
+  "started_at": "2026-12-07T00:33:38.934876+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "region": "华东",
+  "cases": {
+    "finalized": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "query_id": "b22dd7e51ab8",
+        "region": "华东",
+        "k": 3,
+        "max_concurrent_scans": 1,
+        "finalized": true,
+        "message": "已定榜：前 3 家门店销售额由原明细汇总。另有 1 家门店按上限也进不了前 K，已跳过其尚未发起的扫描。",
+        "candidate_count": 4,
+        "region_store_ids": [
+          "S001",
+          "S003",
+          "S005",
+          "S008"
+        ],
+        "elapsed_ms": 17.52,
+        "dim_barrier_ms": 0.98,
+        "scans": [
+          {
+            "store_id": "S005",
+            "upper_bound": 198000.0,
+            "started_offset_ms": 1.02,
+            "duration_ms": 3.48,
+            "ok": true,
+            "sales_amount": 197125.14,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S001",
+            "upper_bound": 197000.0,
+            "started_offset_ms": 4.58,
+            "duration_ms": 8.28,
+            "ok": true,
+            "sales_amount": 196103.04,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S003",
+            "upper_bound": 192000.0,
+            "started_offset_ms": 12.97,
+            "duration_ms": 4.33,
+            "ok": true,
+            "sales_amount": 190792.81,
+            "order_count": 2000,
+            "error": null
+          }
+        ],
+        "skipped_store_ids": [
+          "S008"
+        ],
+        "leaderboard": [
+          {
+            "rank": 1,
+            "store_id": "S005",
+            "store_name": "华东-南京新街口店",
+            "sales_amount": 197125.14,
+            "order_count": 2000
+          },
+          {
+            "rank": 2,
+            "store_id": "S001",
+            "store_name": "华东-上海静安寺店",
+            "sales_amount": 196103.04,
+            "order_count": 2000
+          },
+          {
+            "rank": 3,
+            "store_id": "S003",
+            "store_name": "华东-杭州西湖店",
+            "sales_amount": 190792.81,
+            "order_count": 2000
+          }
+        ],
+        "unresolved_stores": []
+      }
+    },
+    "failed_but_finalized": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "query_id": "ee3ca9522276",
+        "region": "华东",
+        "k": 3,
+        "max_concurrent_scans": 4,
+        "finalized": true,
+        "message": "已定榜：前 3 家门店销售额由原明细汇总。所有候选门店均已扫描，无需跳过。",
+        "candidate_count": 4,
+        "region_store_ids": [
+          "S001",
+          "S003",
+          "S005",
+          "S008"
+        ],
+        "elapsed_ms": 77.36,
+        "dim_barrier_ms": 0.64,
+        "scans": [
+          {
+            "store_id": "S005",
+            "upper_bound": 198000.0,
+            "started_offset_ms": 0.68,
+            "duration_ms": 76.45,
+            "ok": true,
+            "sales_amount": 197125.14,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S001",
+            "upper_bound": 197000.0,
+            "started_offset_ms": 0.7,
+            "duration_ms": 76.43,
+            "ok": true,
+            "sales_amount": 196103.04,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S003",
+            "upper_bound": 192000.0,
+            "started_offset_ms": 0.71,
+            "duration_ms": 76.39,
+            "ok": true,
+            "sales_amount": 190792.81,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S008",
+            "upper_bound": 187500.0,
+            "started_offset_ms": 0.71,
+            "duration_ms": 0.01,
+            "ok": false,
+            "sales_amount": null,
+            "order_count": null,
+            "error": "DetailReadError: 明细文件 S008.csv 读取失败（故障注入 fail=true）"
+          }
+        ],
+        "skipped_store_ids": [],
+        "leaderboard": [
+          {
+            "rank": 1,
+            "store_id": "S005",
+            "store_name": "华东-南京新街口店",
+            "sales_amount": 197125.14,
+            "order_count": 2000
+          },
+          {
+            "rank": 2,
+            "store_id": "S001",
+            "store_name": "华东-上海静安寺店",
+            "sales_amount": 196103.04,
+            "order_count": 2000
+          },
+          {
+            "rank": 3,
+            "store_id": "S003",
+            "store_name": "华东-杭州西湖店",
+            "sales_amount": 190792.81,
+            "order_count": 2000
+          }
+        ],
+        "unresolved_stores": []
+      }
+    },
+    "unresolved": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "query_id": "84ead49cd797",
+        "region": "华东",
+        "k": 2,
+        "max_concurrent_scans": 1,
+        "finalized": false,
+        "message": "无法定榜：以下门店明细读取失败，且按上限仍可能进入前 K，需要补读这些明细后再定榜：S008；本次不输出正式榜单。",
+        "candidate_count": 4,
+        "region_store_ids": [
+          "S001",
+          "S003",
+          "S005",
+          "S008"
+        ],
+        "elapsed_ms": 134.16,
+        "dim_barrier_ms": 0.58,
+        "scans": [
+          {
+            "store_id": "S008",
+            "upper_bound": 199000.0,
+            "started_offset_ms": 0.61,
+            "duration_ms": 0.01,
+            "ok": false,
+            "sales_amount": null,
+            "order_count": null,
+            "error": "DetailReadError: 明细文件 S008.csv 读取失败（故障注入 fail=true）"
+          },
+          {
+            "store_id": "S005",
+            "upper_bound": 198000.0,
+            "started_offset_ms": 0.67,
+            "duration_ms": 64.31,
+            "ok": true,
+            "sales_amount": 197125.14,
+            "order_count": 2000,
+            "error": null
+          },
+          {
+            "store_id": "S001",
+            "upper_bound": 197000.0,
+            "started_offset_ms": 65.04,
+            "duration_ms": 68.99,
+            "ok": true,
+            "sales_amount": 196103.04,
+            "order_count": 2000,
+            "error": null
+          }
+        ],
+        "skipped_store_ids": [
+          "S003"
+        ],
+        "leaderboard": [],
+        "unresolved_stores": [
+          {
+            "store_id": "S008",
+            "store_name": "华东-苏州工业园店",
+            "upper_bound": 199000.0,
+            "error": "DetailReadError: 明细文件 S008.csv 读取失败（故障注入 fail=true）"
+          }
+        ]
+      }
+    },
+    "shard_fail": {
+      "status": 502,
+      "body": {
+        "ok": false,
+        "query_id": "0da32b3bff7a",
+        "region": "华东",
+        "k": 2,
+        "elapsed_ms": 49.85,
+        "error": "维表分片读取失败，两片维表都成功才允许开扫，本次未发起任何明细扫描：维表分片 1 读取失败（故障注入 fail=true）",
+        "failed_targets": [
+          "1"
+        ],
+        "candidate_count": 0,
+        "region_store_ids": [],
+        "scans": []
+      }
+    },
+    "k_out_of_range": {
+      "status": 422,
+      "body": {
+        "ok": false,
+        "query_id": "3557d496217d",
+        "region": "华东",
+        "k": 5,
+        "elapsed_ms": 0.8,
+        "error": "K 必须在 1 到该地区入选门店数之间（当前 K=5，地区 '华东' 入选门店数=4）",
+        "failed_targets": [],
+        "candidate_count": 4,
+        "region_store_ids": [
+          "S001",
+          "S003",
+          "S005",
+          "S008"
+        ],
+        "scans": []
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "能定榜：前 3 家实额与原明细一致，低上限门店被跳过",
+      "ok": true,
+      "detail": "http=200, leaderboard=['S005', 'S001', 'S003'], skipped=['S008'], elapsed=17.52ms"
+    },
+    {
+      "name": "读失败但失败店按上限进不了前 K：仍能定榜",
+      "ok": true,
+      "detail": "http=200, finalized=True, S008_ok=False, scans=4"
+    },
+    {
+      "name": "读失败且失败店仍可能上榜：不能定榜、不出正式榜单、指出需补读门店，且继续扫其他店",
+      "ok": true,
+      "detail": "http=200, finalized=False, unresolved=['S008'], scans=['S008', 'S005', 'S001']"
+    },
+    {
+      "name": "维表分片失败：502 且未发起任何明细扫描",
+      "ok": true,
+      "detail": "http=502, failed_targets=['1'], scans=[]"
+    },
+    {
+      "name": "K 超出 1..入选门店数：422 且未发起任何扫描",
+      "ok": true,
+      "detail": "http=422, error=K 必须在 1 到该地区入选门店数之间（当前 K=5，地区 '华东' 入选门店数=4）"
+    }
+  ],
+  "finished_at": "2026-12-07T00:33:39.250964+00:00"
+}

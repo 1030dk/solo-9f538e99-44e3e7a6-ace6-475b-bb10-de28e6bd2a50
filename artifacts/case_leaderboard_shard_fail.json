@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "query_id": "0da32b3bff7a",
+  "region": "华东",
+  "k": 2,
+  "elapsed_ms": 49.85,
+  "error": "维表分片读取失败，两片维表都成功才允许开扫，本次未发起任何明细扫描：维表分片 1 读取失败（故障注入 fail=true）",
+  "failed_targets": [
+    "1"
+  ],
+  "candidate_count": 0,
+  "region_store_ids": [],
+  "scans": []
+}

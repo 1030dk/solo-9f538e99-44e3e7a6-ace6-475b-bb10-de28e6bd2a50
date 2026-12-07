@@ -42,8 +42,9 @@ if [[ "$MODE" == "compose" ]]; then
   echo "==> [2/3] Docker Compose 构建并启动"
   docker compose up --build -d drill-api
   wait_health "$BASE_URL"
-  echo "==> [3/3] 运行演练矩阵与故障试跑"
+  echo "==> [3/3] 运行演练矩阵、故障试跑与查榜演练"
   python3 scripts/drill_matrix.py "$BASE_URL"
+  python3 scripts/leaderboard_drill.py "$BASE_URL"
   echo
   echo "完成。Swagger 文档: $BASE_URL/docs ；产物: $ROOT/artifacts/"
   echo "查看日志: docker compose logs -f drill-api ；停止: docker compose down"
@@ -57,8 +58,9 @@ elif [[ "$MODE" == "local" ]]; then
   UVICORN_PID=$!
   trap 'kill "$UVICORN_PID" 2>/dev/null || true' EXIT
   wait_health "$BASE_URL"
-  echo "==> [3/3] 运行演练矩阵与故障试跑"
+  echo "==> [3/3] 运行演练矩阵、故障试跑与查榜演练"
   python3 scripts/drill_matrix.py "$BASE_URL"
+  python3 scripts/leaderboard_drill.py "$BASE_URL"
 else
   echo "未知模式: $MODE（支持 compose | local）" >&2
   exit 2
